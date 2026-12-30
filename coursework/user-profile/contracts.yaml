@@ -1,0 +1,112 @@
+schema_version: '1.0'
+artifact: contracts
+artifact_id: scope:users/profile/contracts
+scope:
+  id: scope:users/profile
+  kind: domain
+  source: src/users
+  docs_path: coursework/user-profile
+status: current
+evidence_mode: observed
+last_validated: '2026-12-30T01:28:21.794437+00:00'
+owners:
+  primary: users
+  source_of_truth: true
+depends_on:
+  artifacts:
+  - scope:users/profile/invariants
+  scopes:
+  - scope:users/profile
+  contracts: []
+evidence:
+- id: ev:profile-api
+  kind: code
+  path: src/users/api/__init__.py
+  symbol: create_user, get_current_user, update_current_user
+  command: null
+  observation: POST /users and GET/PUT /users/me use BaseDataSchema[UserSerializer] with aliases.
+  confidence: high
+- id: ev:profile-encoding
+  kind: code
+  path: src/commons/utils/uuid.py
+  symbol: encode_uuid_to_b64str
+  command: null
+  observation: URL-safe Base64 of UUID bytes without padding.
+  confidence: high
+- id: ev:profile-fields
+  kind: source
+  path: src/users/serializers/nested.py
+  symbol: UserNestedSerializer, UserSerializer
+  command: null
+  observation: The nested type has five fields. UserSerializer extends it with lowercase lang.
+  confidence: high
+- id: ev:profile-export
+  kind: source
+  path: src/users/serializers/__init__.py
+  symbol: UserSerializer
+  command: null
+  observation: The package re-exports the class from users.serializers.nested.
+  confidence: high
+- id: ev:profile-tests
+  kind: test
+  path: src/tests/users/test_profile_contract.py
+  symbol: assert_profile
+  command: cd src && pytest -n 0 tests/users/test_profile_contract.py
+  observation: Six API tests compare exact success payloads and check rejected writes.
+  confidence: high
+- id: ev:profile-schema
+  kind: test
+  path: src/tests/users/test_profile_schema.py
+  symbol: test_profile_openapi_contract, test_nested_user_keeps_five_fields
+  command: cd src && pytest -n 0 tests/users/test_profile_schema.py
+  observation: Two tests check nested fields, required OpenAPI keys and route references.
+  confidence: high
+- id: ev:profile-errors
+  kind: source
+  path: src/configurations/api.py
+  symbol: tenzu_exception, tenzu_auth_exception, http_validation_exception, http_exception
+  command: null
+  observation: The four application handlers build structured error envelopes.
+  confidence: high
+unknowns: []
+contracts:
+- id: contract:user-profile-output
+  kind: http-response
+  summary: POST /users, GET /users/me and PUT /users/me return 200 with exactly one data object.
+  owner: users
+  consumers:
+  - Tenzu frontend
+  - API clients
+  compatibility: Preserve users.serializers.UserSerializer as a re-export of users.serializers.nested.UserSerializer.
+    Keep UserNestedSerializer separate and preserve OpenAPI names and required fields.
+  fields:
+    id: unpadded URL-safe Base64 UUID
+    username: string
+    fullName: string
+    color: integer
+    email: email string
+    lang: lowercase string
+  failure_semantics: 'Unauthenticated GET /users/me returns HTTP 401 with {"detail": "Unauthorized"}. The application
+    exception handlers in src/configurations/api.py use an error object with code, detail and msg. LDAP-only password
+    updates return 403 and invalid fullName objects return 422. Rejected writes preserve stored values.'
+  security_notes: Only the six specified fields are allowed. No password, hash or token in the profile.
+  invariant_refs:
+  - invariant:json-response-shape
+  - invariant:profile-field-allowlist
+  - invariant:service-exception-mapping
+  evidence_refs:
+  - ev:profile-api
+  - ev:profile-encoding
+  - ev:profile-fields
+  - ev:profile-export
+  - ev:profile-tests
+  - ev:profile-schema
+  - ev:profile-errors
+  nested_fields:
+  - id
+  - username
+  - fullName
+  - color
+  - email
+  observability_notes: The 401 body is asserted exactly. The 403 and 422 tests check status and stored values. Password-strength
+    parity is outside this contract.

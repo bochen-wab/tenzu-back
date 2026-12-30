@@ -16,8 +16,6 @@
 # along with this program. If not, see <https://www.gnu.org/licenses/>.
 #
 # You can contact BIRU at ask@biru.sh
-from pydantic import constr
-
 from base.serializers import BaseSchema
 from ninja_jwt.schema import TokenObtainPairOutputSchema
 from projects.invitations.serializers.nested import ProjectInvitationNestedSerializer
@@ -26,14 +24,11 @@ from projects.projects.serializers.nested import (
     ProjectNestedSerializer,
 )
 from users.serializers.nested import UserNestedSerializer
+from users.serializers.nested import UserSerializer as UserSerializer
 from workspaces.invitations.serializers.nested import (
     WorkspaceInvitationNestedSerializer,
 )
 from workspaces.workspaces.serializers.nested import WorkspaceNestedSerializer
-
-
-class UserSerializer(UserNestedSerializer):
-    lang: constr(to_lower=True)
 
 
 class UserSearchSerializer(UserNestedSerializer):

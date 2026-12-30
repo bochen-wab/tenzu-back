@@ -1,0 +1,74 @@
+schema_version: '1.0'
+artifact: risk_register
+artifact_id: scope:users/profile/risk-register
+scope:
+  id: scope:users/profile
+  kind: domain
+  source: src/users
+  docs_path: coursework/user-profile
+status: current
+evidence_mode: observed
+last_validated: '2026-12-30T01:28:21.794437+00:00'
+owners:
+  primary: users
+  source_of_truth: true
+depends_on:
+  artifacts:
+  - scope:users/profile/contracts
+  scopes:
+  - scope:users/profile
+  contracts: []
+evidence:
+- id: ev:profile-fields
+  kind: source
+  path: src/users/serializers/nested.py
+  symbol: UserNestedSerializer, UserSerializer
+  command: null
+  observation: The nested type has five fields. UserSerializer extends it with lowercase lang.
+  confidence: high
+- id: ev:profile-membership
+  kind: source
+  path: src/memberships/serializers/__init__.py
+  symbol: UserNestedSerializer
+  command: null
+  observation: Membership serializers embed the nested user type, including its email field.
+  confidence: high
+- id: ev:profile-update-validator
+  kind: source
+  path: src/users/api/validators/__init__.py
+  symbol: UpdateUserValidator, CreateUserValidator
+  command: null
+  observation: UpdateUserValidator uses BaseValidatorSchema and check_not_empty. CreateUserValidator inherits PasswordMixin.
+  confidence: high
+- id: ev:profile-password-policy
+  kind: source
+  path: src/users/api/validators/mixins.py
+  symbol: PasswordMixin
+  command: null
+  observation: PasswordMixin checks length and character classes.
+  confidence: high
+unknowns: []
+risks:
+- id: risk:profile-credential-integrity
+  title: Password validation differs across user operations
+  severity: medium
+  confidence: high
+  status: open
+  evidence_refs:
+  - ev:profile-update-validator
+  - ev:profile-password-policy
+  affected_refs:
+  - src/users/api/validators/__init__.py
+  recommended_action: Compare signup and profile-update validators with the same inputs before considering a separate
+    policy change.
+- id: risk:profile-email-disclosure
+  title: Nested profile consumers receive email
+  severity: medium
+  confidence: high
+  status: open
+  evidence_refs:
+  - ev:profile-fields
+  - ev:profile-membership
+  affected_refs:
+  - contract:user-profile-output
+  recommended_action: Confirm intended audiences and test each embedding endpoint before changing fields.
