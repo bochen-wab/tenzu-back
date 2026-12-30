@@ -17,7 +17,7 @@
 #
 # You can contact BIRU at ask@biru.sh
 
-from pydantic import EmailStr
+from pydantic import EmailStr, constr
 
 from base.serializers import UUIDB64, BaseSchema
 
@@ -28,3 +28,7 @@ class UserNestedSerializer(BaseSchema):
     full_name: str
     color: int
     email: EmailStr
+
+
+class UserSerializer(UserNestedSerializer):
+    lang: constr(to_lower=True)

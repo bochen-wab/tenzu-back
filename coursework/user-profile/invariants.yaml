@@ -1,0 +1,118 @@
+schema_version: '1.0'
+artifact: invariants
+artifact_id: scope:users/profile/invariants
+scope:
+  id: scope:users/profile
+  kind: domain
+  source: src/users
+  docs_path: coursework/user-profile
+status: current
+evidence_mode: observed
+last_validated: '2026-12-30T00:59:40.561515+00:00'
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts: []
+  scopes: []
+  contracts: []
+evidence:
+- id: ev:exceptions
+  kind: source
+  path: src/configurations/api.py
+  symbol: null
+  command: null
+  observation: TenzuServiceException is mapped by the Ninja API to a structured 400
+    error envelope.
+  confidence: high
+- id: ev:serializers
+  kind: source
+  path: src/base/serializers/__init__.py
+  symbol: BaseSchema, BaseDataSchema
+  command: null
+  observation: The alias generator uses camelCase. BaseDataSchema wraps its result
+    in data.
+  confidence: high
+- id: ev:profile-api
+  kind: code
+  path: src/users/api/__init__.py
+  symbol: create_user, get_current_user, update_current_user
+  command: null
+  observation: POST /users and GET/PUT /users/me use BaseDataSchema[UserSerializer]
+    with aliases.
+  confidence: high
+- id: ev:profile-fields
+  kind: code
+  path: src/users/serializers/nested.py
+  symbol: UserNestedSerializer, UserSerializer
+  command: null
+  observation: The nested model has five fields. UserSerializer adds lang and is re-exported
+    by users.serializers.
+  confidence: high
+- id: ev:profile-encoding
+  kind: code
+  path: src/commons/utils/uuid.py
+  symbol: encode_uuid_to_b64str
+  command: null
+  observation: URL-safe Base64 of UUID bytes without padding.
+  confidence: high
+- id: ev:profile-tests
+  kind: test
+  path: src/tests/users/test_profile_contract.py
+  symbol: assert_profile
+  command: pytest -n 0 tests/users/test_profile_contract.py tests/users/test_profile_schema.py
+  observation: Six API tests plus two schema guards passed on the original and the
+    isolated candidate.
+  confidence: high
+- id: ev:profile-schema
+  kind: test
+  path: src/tests/users/test_profile_schema.py
+  symbol: test_profile_openapi_contract
+  command: pytest -n 0 tests/users/test_profile_schema.py
+  observation: Checks the five-field nested schema, six required profile fields and
+    three response references.
+  confidence: high
+unknowns:
+- No database-level CHECK constraints were observed beyond Django unique/index/ArrayField
+  definitions.
+- No row-level security or multi-tenancy isolation mechanism is configured at the
+  database layer.
+- Invariants are enforced in Python code, not as PostgreSQL triggers or check constraints.
+invariants:
+- id: invariant:service-exception-mapping
+  name: Service exception mapping
+  kind: correctness
+  description: TenzuServiceException is translated to a structured 400 response with
+    code/detail/msg rather than leaking internals.
+  scope:
+  - entity:user
+  enforcement: src/base/services/exceptions.py; src/configurations/api.py
+  status: current
+  evidence:
+  - ev:exceptions
+- id: invariant:json-response-shape
+  name: Standard JSON response shape
+  kind: correctness
+  description: API responses use camelCase field aliases and nest list/detail payloads
+    under a 'data' key.
+  scope:
+  - entity:user
+  enforcement: src/base/serializers/__init__.py
+  status: current
+  evidence:
+  - ev:serializers
+- id: invariant:profile-field-allowlist
+  name: Exact profile response fields
+  kind: security
+  description: A successful profile response contains exactly id, username, fullName,
+    color, email and lang inside data. Passwords, hashes, tokens and extra fields
+    are forbidden.
+  scope:
+  - entity:user
+  enforcement: src/tests/users/test_profile_contract.py
+  status: current
+  change_policy: forbidden
+  evidence:
+  - ev:profile-api
+  - ev:profile-fields
+  - ev:profile-tests

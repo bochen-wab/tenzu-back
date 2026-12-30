@@ -1,0 +1,98 @@
+schema_version: '1.0'
+artifact: contracts
+artifact_id: scope:users/profile/contracts
+scope:
+  id: scope:users/profile
+  kind: domain
+  source: src/users
+  docs_path: coursework/user-profile
+status: current
+evidence_mode: observed
+last_validated: '2026-12-30T00:59:40.545282+00:00'
+owners:
+  primary: users
+  source_of_truth: true
+depends_on:
+  artifacts:
+  - scope:users/profile/invariants
+  scopes: []
+  contracts: []
+evidence:
+- id: ev:profile-api
+  kind: code
+  path: src/users/api/__init__.py
+  symbol: create_user, get_current_user, update_current_user
+  command: null
+  observation: POST /users and GET/PUT /users/me use BaseDataSchema[UserSerializer]
+    with aliases.
+  confidence: high
+- id: ev:profile-fields
+  kind: code
+  path: src/users/serializers/nested.py
+  symbol: UserNestedSerializer, UserSerializer
+  command: null
+  observation: The nested model has five fields. UserSerializer adds lang and is re-exported
+    by users.serializers.
+  confidence: high
+- id: ev:profile-encoding
+  kind: code
+  path: src/commons/utils/uuid.py
+  symbol: encode_uuid_to_b64str
+  command: null
+  observation: URL-safe Base64 of UUID bytes without padding.
+  confidence: high
+- id: ev:profile-tests
+  kind: test
+  path: src/tests/users/test_profile_contract.py
+  symbol: assert_profile
+  command: pytest -n 0 tests/users/test_profile_contract.py tests/users/test_profile_schema.py
+  observation: Six API tests plus two schema guards passed on the original and the
+    isolated candidate.
+  confidence: high
+- id: ev:profile-schema
+  kind: test
+  path: src/tests/users/test_profile_schema.py
+  symbol: test_profile_openapi_contract
+  command: pytest -n 0 tests/users/test_profile_schema.py
+  observation: Checks the five-field nested schema, six required profile fields and
+    three response references.
+  confidence: high
+unknowns: []
+contracts:
+- id: contract:user-profile-output
+  kind: http-response
+  summary: POST /users, GET /users/me and PUT /users/me return 200 with exactly one
+    data object.
+  owner: users
+  consumers:
+  - Tenzu frontend
+  - API clients
+  compatibility: Preserve users.serializers.UserSerializer as a re-export of users.serializers.nested.UserSerializer.
+    Keep UserNestedSerializer separate and preserve OpenAPI names and required fields.
+  fields:
+    id: unpadded URL-safe Base64 UUID
+    username: string
+    fullName: string
+    color: integer
+    email: email string
+    lang: lowercase string
+  failure_semantics: Unauthenticated GET returns 401 with {"detail":"Unauthorized"}.
+    LDAP-only password update returns 403. Invalid fullName object returns 422. Rejected
+    updates preserve the stored values.
+  security_notes: Only the six specified fields are allowed. No password, hash or
+    token in the profile.
+  invariant_refs:
+  - invariant:json-response-shape
+  - invariant:profile-field-allowlist
+  - invariant:service-exception-mapping
+  evidence_refs:
+  - ev:profile-api
+  - ev:profile-fields
+  - ev:profile-encoding
+  - ev:profile-tests
+  nested_fields:
+  - id
+  - username
+  - fullName
+  - color
+  - email
