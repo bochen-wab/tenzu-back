@@ -1,0 +1,51 @@
+schema_version: '1.0'
+artifact: design_issues
+artifact_id: scope:stories/design-issues
+scope:
+  id: scope:stories
+  kind: domain
+  source: src/stories
+  docs_path: coursework/verified-stories
+status: current
+evidence_mode: observed
+last_validated: '2026-12-30T01:28:21.794437+00:00'
+owners:
+  primary: users
+  source_of_truth: true
+depends_on:
+  artifacts: []
+  scopes:
+  - scope:stories
+  contracts: []
+evidence:
+- id: ev:story-tests
+  kind: command
+  path: src/tests/stories
+  symbol: null
+  command: rg -in "performance|benchmark" src/tests/stories -g "*.py"
+  observation: The story test tree contains functional tests. A search for performance or benchmark in Python test
+    files found no matches.
+  confidence: high
+- id: ev:changelog
+  kind: doc
+  path: CHANGELOG.md
+  symbol: null
+  command: null
+  observation: The local changelog points to external documentation. It does not establish a measured performance
+    regression.
+  confidence: high
+unknowns: []
+issues:
+- id: issue:performance-debt
+  kind: missing_evidence
+  title: Story performance baseline is undocumented
+  summary: The story tests reviewed provide no measured latency budget or benchmark baseline.
+  severity: medium
+  confidence: medium
+  blocking: false
+  affected_refs:
+  - src/tests/stories
+  recommended_action: Define a representative dataset and measure latency before setting a regression threshold.
+  evidence_refs:
+  - ev:story-tests
+  - ev:changelog

@@ -1,0 +1,69 @@
+schema_version: '1.0'
+artifact: scopes
+artifact_id: repo:scopes
+scope:
+  id: scope:repo
+  kind: repo
+  source: .
+  docs_path: coursework
+status: current
+evidence_mode: observed
+last_validated: '2026-12-30T01:31:03.650275+00:00'
+owners:
+  primary: null
+  source_of_truth: true
+depends_on:
+  artifacts: []
+  scopes: []
+  contracts: []
+evidence:
+- id: ev:profile-scope
+  kind: source
+  path: src/users/serializers/nested.py
+  symbol: UserSerializer
+  command: null
+  observation: The profile contract covers the shared user serializers.
+  confidence: high
+- id: ev:story-scope
+  kind: source
+  path: src/tests/stories
+  symbol: null
+  command: null
+  observation: The story test tree is the evidence boundary for the performance review.
+  confidence: high
+unknowns: []
+scopes:
+- id: scope:repo
+  kind: repo
+  source: .
+  docs_path: coursework
+  name: Tenzu coursework
+  path: .
+  status: current
+- id: scope:users/profile
+  kind: domain
+  source: src/users
+  docs_path: coursework/user-profile
+  name: user-profile
+  path: src/users
+  status: current
+  focus: user-profile
+- id: scope:stories
+  kind: domain
+  source: src/stories
+  docs_path: coursework/verified-stories
+  name: stories
+  path: src/stories
+  status: current
+  focus: stories
+routing_rules:
+- id: routing:user-profile
+  focus: user-profile
+  focus_kind: domain
+  scope_ref: scope:users/profile
+  docs_path: coursework/user-profile
+- id: routing:stories
+  focus: stories
+  focus_kind: domain
+  scope_ref: scope:stories
+  docs_path: coursework/verified-stories
